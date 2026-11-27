@@ -74,6 +74,7 @@ type Rotation = {
 type PointerPosition = {
   x: number;
   y: number;
+  time: number;
 };
 
 const brandIcons: Record<string, SimpleIcon> = {
@@ -151,6 +152,7 @@ export function SkillSphere({
   const stageRef = useRef<HTMLDivElement>(null);
   const nodeRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const rotation = useRef<Rotation>({ x: -8, y: 0 });
+  const rotationTarget = useRef<Rotation>({ x: -8, y: 0 });
   const velocity = useRef<Rotation>({ x: 0, y: 0 });
   const pointer = useRef<PointerPosition | null>(null);
   const prefersReducedMotion = useReducedMotion();
@@ -204,13 +206,14 @@ export function SkillSphere({
           const scale = 0.78 + depth * 0.22;
           const opacity = 0.52 + depth * 0.48;
 
-          node.style.left = "50%";
-          node.style.top = "50%";
+          if (node.style.left !== "50%") node.style.left = "50%";
+          if (node.style.top !== "50%") node.style.top = "50%";
           node.style.transform =
-            `translate3d(${x * radius}px, ${y * radius}px, ${z * radius}px) ` +
-            `translate(-50%, -50%) scale(${scale})`;
-          node.style.opacity = String(opacity);
-          node.style.zIndex = String(Math.round(10 + z * 20));
+            `translate3d(${(x * radius).toFixed(2)}px, ${(y * radius).toFixed(2)}px, ${(z * radius).toFixed(2)}px) ` +
+            `translate(-50%, -50%) scale(${scale.toFixed(3)})`;
+          node.style.opacity = opacity.toFixed(3);
+          const zIndex = String(Math.round(10 + z * 20));
+          if (node.style.zIndex !== zIndex) node.style.zIndex = zIndex;
         });
       }
     };
@@ -219,28 +222,36 @@ export function SkillSphere({
 
     const animate = (time: number) => {
       const elapsed = previousTime
-        ? Math.min(time - previousTime, 32) / 16
-        : 1;
+        ? Math.min((time - previousTime) / 1000, 0.05)
+        : 0;
       previousTime = time;
 
       if (!pointer.current) {
-        rotation.current.x += velocity.current.x * elapsed;
-        const rotationSpeed = prefersReducedMotion ? 0.07 : 0.2;
-        rotation.current.y += (rotationSpeed + velocity.current.y) * elapsed;
-        velocity.current.x *= Math.pow(0.94, elapsed);
-        velocity.current.y *= Math.pow(0.94, elapsed);
+        if (!isPaused) {
+          rotationTarget.current.y +=
+            (prefersReducedMotion ? 6 : 14) * elapsed;
+        }
+
+        rotationTarget.current.x += velocity.current.x * elapsed;
+        rotationTarget.current.y += velocity.current.y * elapsed;
+
+        const friction = Math.exp(-5.5 * elapsed);
+        velocity.current.x *= friction;
+        velocity.current.y *= friction;
       }
+
+      const smoothing = 1 - Math.exp(-20 * elapsed);
+      rotation.current.x +=
+        (rotationTarget.current.x - rotation.current.x) * smoothing;
+      rotation.current.y +=
+        (rotationTarget.current.y - rotation.current.y) * smoothing;
 
       drawNodes();
       frame = requestAnimationFrame(animate);
     };
 
-    if (isPaused) {
-      drawNodes();
-    } else {
-      frame = requestAnimationFrame(animate);
-    }
-
+    drawNodes();
+    frame = requestAnimationFrame(animate);
     window.addEventListener("resize", drawNodes);
     return () => {
       cancelAnimationFrame(frame);
@@ -253,7 +264,11 @@ export function SkillSphere({
       return;
     }
 
-    pointer.current = { x: event.clientX, y: event.clientY };
+    pointer.current = {
+      x: event.clientX,
+      y: event.clientY,
+      time: performance.now(),
+    };
     velocity.current = { x: 0, y: 0 };
     event.currentTarget.setPointerCapture(event.pointerId);
   };
@@ -263,12 +278,19 @@ export function SkillSphere({
 
     const deltaX = event.clientX - pointer.current.x;
     const deltaY = event.clientY - pointer.current.y;
+    const now = performance.now();
+    const elapsed = Math.max((now - pointer.current.time) / 1000, 1 / 240);
+    const rotationX = -deltaY * 0.45;
+    const rotationY = deltaX * 0.45;
+    const maxVelocity = 120;
 
-    rotation.current.x -= deltaY * 0.45;
-    rotation.current.y += deltaX * 0.45;
-    velocity.current = { x: -deltaY * 0.08, y: deltaX * 0.08 };
-    pointer.current = { x: event.clientX, y: event.clientY };
-    drawNodesRef.current();
+    rotationTarget.current.x += rotationX;
+    rotationTarget.current.y += rotationY;
+    velocity.current = {
+      x: Math.max(-maxVelocity, Math.min(maxVelocity, rotationX / elapsed)),
+      y: Math.max(-maxVelocity, Math.min(maxVelocity, rotationY / elapsed)),
+    };
+    pointer.current = { x: event.clientX, y: event.clientY, time: now };
   };
 
   const stopDrag = () => {
@@ -323,6 +345,7 @@ export function SkillSphere({
               left: `${50 + points[index].x * 38}%`,
               top: `${50 + points[index].y * 38}%`,
               transform: "translate(-50%, -50%)",
+              willChange: "transform, opacity",
               boxShadow: brandColor
                 ? `0 0 22px color-mix(in srgb, #${brandColor} 28%, transparent), 0 5px 16px rgba(15,23,42,0.18)`
                 : undefined,
@@ -341,7 +364,12 @@ export function SkillSphere({
         aria-label={isPaused ? "Resume globe rotation" : "Pause globe rotation"}
         aria-pressed={isPaused}
         title={isPaused ? "Resume rotation" : "Pause rotation"}
-        onClick={() => setIsPaused((paused) => !paused)}
+        onClick={() =>
+          setIsPaused((paused) => {
+            if (!paused) velocity.current = { x: 0, y: 0 };
+            return !paused;
+          })
+        }
         className="absolute left-1/2 top-2 z-50 grid size-8 -translate-x-1/2 place-items-center rounded-full border border-cyan-400/30 bg-white/85 text-cyan-700 shadow-[0_0_20px_rgba(34,211,238,0.2)] backdrop-blur-xl transition hover:scale-110 hover:border-cyan-400 dark:bg-slate-950/85 dark:text-cyan-300"
       >
         {isPaused ? (
