@@ -7,7 +7,6 @@ import SkillGlobe from "@/components/ui/skill-globe";
 export default function Skills() {
   return (
     <section
-      id="skills"
       className="
         relative overflow-hidden
         bg-white text-black

@@ -44,7 +44,7 @@ export default function Hero() {
         bg-white
         text-neutral-900
 
-        dark:bg-[#05070a]
+        dark:bg-black
         dark:text-white
       "
     >
@@ -61,7 +61,8 @@ export default function Hero() {
           absolute
           inset-0
           z-0
-          min-h-screen
+          h-full
+          md:h-full
           w-full
           items-center
           justify-center

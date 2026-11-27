@@ -6590,7 +6590,8 @@
 "use client";
 
 import { useState } from "react";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { SkillSphere } from "@/components/ui/skill-sphere";
 
 import {
   Code2,
@@ -6603,6 +6604,7 @@ import {
   Sparkles,
   ArrowUpRight,
   Check,
+  type LucideIcon,
 } from "lucide-react";
 
 /* =========================================================
@@ -6616,7 +6618,7 @@ type Skill = {
 };
 
 type Category = {
-  icon: any;
+  icon: LucideIcon;
   skills: Skill[];
 };
 
@@ -6880,6 +6882,14 @@ const skillsData: Record<string, Category> = {
 };
 
 const categories = Object.keys(skillsData);
+const allSkills = Object.entries(skillsData).flatMap(
+  ([category, group]) =>
+    group.skills.map((skill) => ({
+      ...skill,
+      category,
+      categoryIcon: group.icon,
+    })),
+);
 
 /* =========================================================
    COMPONENT
@@ -6888,6 +6898,7 @@ const categories = Object.keys(skillsData);
 export default function SkillGlobe() {
   const [active, setActive] = useState("Frontend");
   const [selected, setSelected] = useState("React");
+  const shouldReduceMotion = useReducedMotion();
 
   const current = skillsData[active];
   const ActiveIcon = current.icon;
@@ -6896,6 +6907,11 @@ export default function SkillGlobe() {
     current.skills.find(
       (skill) => skill.name === selected,
     ) ?? current.skills[0];
+  const selectedSphereSkill = {
+    ...selectedSkill,
+    category: active,
+    categoryIcon: ActiveIcon,
+  };
 
   const selectedIndex = current.skills.findIndex(
     (skill) => skill.name === selectedSkill.name,
@@ -6908,7 +6924,6 @@ export default function SkillGlobe() {
 
   return (
     <section
-      id="skills"
       className="
         relative
         overflow-hidden
@@ -7182,254 +7197,15 @@ export default function SkillGlobe() {
           "
         >
 
-          {/* =================================================
-              ORBIT
-          ================================================= */}
-
           <div className="flex justify-center">
-
-            <div
-              className="
-                relative
-                h-[280px]
-                w-[280px]
-                sm:h-[320px]
-                sm:w-[320px]
-                md:h-[350px]
-                md:w-[350px]
-              "
-            >
-
-              {/* subtle glow */}
-              <div
-                className="
-                  absolute
-                  inset-10
-                  rounded-full
-                  bg-cyan-500/[0.025]
-                  blur-[60px]
-                "
-              />
-
-              {/* outer ring */}
-              <div
-                className="
-                  absolute
-                  inset-0
-                  rounded-full
-                  border
-                  border-black/[0.07]
-                  dark:border-white/[0.07]
-                "
-              />
-
-              {/* orbit */}
-              <motion.div
-                animate={{
-                  rotate: 360,
-                }}
-                transition={{
-                  duration: 35,
-                  repeat: Infinity,
-                  ease: "linear",
-                }}
-                className="
-                  absolute
-                  inset-[10%]
-                  rounded-full
-                  border
-                  border-dashed
-                  border-cyan-400/15
-                "
-              />
-
-              {/* inner ring */}
-              <div
-                className="
-                  absolute
-                  inset-[24%]
-                  rounded-full
-                  border
-                  border-black/[0.05]
-                  dark:border-white/[0.05]
-                "
-              />
-
-              {/* =================================================
-                  NODES
-              ================================================= */}
-
-              {current.skills.map((skill, index) => {
-
-                const angle =
-                  (index / current.skills.length) *
-                    Math.PI *
-                    2 -
-                  Math.PI / 2;
-
-                const radius = 42;
-
-                const x =
-                  50 + Math.cos(angle) * radius;
-
-                const y =
-                  50 + Math.sin(angle) * radius;
-
-                const isSelected =
-                  selectedSkill.name === skill.name;
-
-                return (
-                  <motion.button
-                    key={skill.name}
-                    type="button"
-                    onClick={() =>
-                      setSelected(skill.name)
-                    }
-                    initial={{
-                      opacity: 0,
-                      scale: 0.7,
-                    }}
-                    animate={{
-                      opacity: 1,
-                      scale: isSelected ? 1.08 : 1,
-                    }}
-                    transition={{
-                      delay: index * 0.04,
-                      duration: 0.25,
-                    }}
-                    whileHover={{
-                      scale: 1.12,
-                    }}
-                    className={`
-                      absolute
-                      z-20
-                      flex
-                      h-9
-                      w-9
-                      -translate-x-1/2
-                      -translate-y-1/2
-                      items-center
-                      justify-center
-                      rounded-full
-                      border
-                      text-[7px]
-                      font-bold
-                      transition-all
-                      md:h-10
-                      md:w-10
-                      md:text-[8px]
-
-                      ${
-                        isSelected
-                          ? `
-                            border-cyan-300
-                            bg-gradient-to-r
-                            ${BLUE_GRADIENT}
-                            text-white
-                            shadow-[0_0_20px_rgba(14,165,233,0.3)]
-                          `
-                          : `
-                            border-black/10
-                            bg-white
-                            text-neutral-600
-                            shadow-sm
-
-                            dark:border-white/10
-                            dark:bg-[#080808]
-                            dark:text-neutral-300
-                          `
-                      }
-                    `}
-                    style={{
-                      left: `${x}%`,
-                      top: `${y}%`,
-                    }}
-                    title={skill.name}
-                  >
-                    {skill.name.length > 7
-                      ? `${skill.name.slice(0, 6)}…`
-                      : skill.name}
-                  </motion.button>
-                );
-              })}
-
-              {/* =================================================
-                  CENTER
-              ================================================= */}
-
-              <div
-                className="
-                  absolute
-                  left-1/2
-                  top-1/2
-                  z-10
-                  flex
-                  -translate-x-1/2
-                  -translate-y-1/2
-                  flex-col
-                  items-center
-                  text-center
-                "
-              >
-
-                <motion.div
-                  key={active}
-                  initial={{
-                    opacity: 0,
-                    scale: 0.85,
-                  }}
-                  animate={{
-                    opacity: 1,
-                    scale: 1,
-                  }}
-                  className={`
-                    flex
-                    h-20
-                    w-20
-                    items-center
-                    justify-center
-                    rounded-[22px]
-                    bg-gradient-to-r
-                    ${BLUE_GRADIENT}
-                    shadow-[0_10px_35px_rgba(14,165,233,0.15)]
-                    sm:h-22
-                    sm:w-22
-                  `}
-                >
-                  <ActiveIcon
-                    className="
-                      h-9
-                      w-9
-                      text-white
-                    "
-                  />
-                </motion.div>
-
-                <h3
-                  className="
-                    mt-4
-                    max-w-[180px]
-                    text-xl
-                    font-black
-                    leading-tight
-                    md:text-2xl
-                  "
-                >
-                  {active}
-                </h3>
-
-                <p
-                  className="
-                    mt-1
-                    text-[10px]
-                    text-neutral-500
-                  "
-                >
-                  {current.skills.length} technologies
-                </p>
-
-              </div>
-            </div>
+            <SkillSphere
+              skills={allSkills}
+              selectedSkill={selectedSphereSkill}
+              onSelect={(skill) => {
+                setActive(skill.category);
+                setSelected(skill.name);
+              }}
+            />
           </div>
 
           {/* =================================================
@@ -7440,24 +7216,51 @@ export default function SkillGlobe() {
 
             <motion.div
               key={`${active}-${selectedSkill.name}`}
-              initial={{
-                opacity: 0,
-                y: 8,
-              }}
+              initial={
+                shouldReduceMotion
+                  ? { opacity: 0 }
+                  : {
+                      opacity: 0,
+                      y: 26,
+                      scale: 0.96,
+                      rotateX: -8,
+                      filter: "blur(10px)",
+                    }
+              }
               animate={{
                 opacity: 1,
                 y: 0,
+                scale: 1,
+                rotateX: 0,
+                filter: "blur(0px)",
               }}
-              exit={{
-                opacity: 0,
-                y: -8,
-              }}
-              transition={{
-                duration: 0.25,
-              }}
+              exit={
+                shouldReduceMotion
+                  ? { opacity: 0 }
+                  : {
+                      opacity: 0,
+                      y: -14,
+                      scale: 0.98,
+                      rotateX: 5,
+                      filter: "blur(6px)",
+                    }
+              }
+              transition={
+                shouldReduceMotion
+                  ? { duration: 0.16 }
+                  : {
+                      type: "spring",
+                      stiffness: 190,
+                      damping: 22,
+                      mass: 0.85,
+                    }
+              }
+              whileHover={shouldReduceMotion ? undefined : { y: -3 }}
+              style={{ transformPerspective: 1100 }}
               className="
                 relative
                 overflow-hidden
+                font-sans
                 rounded-[24px]
                 border
                 border-black/[0.08]
@@ -7468,7 +7271,7 @@ export default function SkillGlobe() {
 
                 dark:border-white/[0.08]
                 dark:bg-white/[0.025]
-                dark:shadow-none
+                dark:shadow-[0_20px_70px_rgba(34,211,238,0.06)]
 
                 sm:p-6
                 md:p-7
@@ -7507,7 +7310,23 @@ export default function SkillGlobe() {
                   "
                 >
 
-                  <div
+                  <motion.div
+                    initial={
+                      shouldReduceMotion
+                        ? false
+                        : { rotate: -18, scale: 0.7 }
+                    }
+                    animate={{ rotate: 0, scale: 1 }}
+                    transition={{
+                      type: "spring",
+                      stiffness: 320,
+                      damping: 18,
+                    }}
+                    whileHover={
+                      shouldReduceMotion
+                        ? undefined
+                        : { rotate: 8, scale: 1.08 }
+                    }
                     className={`
                       flex
                       h-11
@@ -7527,7 +7346,7 @@ export default function SkillGlobe() {
                         text-white
                       "
                     />
-                  </div>
+                  </motion.div>
 
                   <div>
 
@@ -7592,10 +7411,11 @@ export default function SkillGlobe() {
                 className="
                   mt-5
                   text-xs
-                  leading-5
+                  leading-6
                   text-neutral-600
                   dark:text-neutral-400
-                  md:text-sm
+                  sm:text-sm
+                  md:text-base
                 "
               >
                 Explore this part of my engineering stack.
@@ -7641,9 +7461,19 @@ export default function SkillGlobe() {
                     <h4
                       className="
                         mt-1
-                        text-base
+                        text-xl
                         font-black
-                        md:text-lg
+                        tracking-tight
+                        md:text-2xl
+                        bg-gradient-to-r
+                        from-cyan-600
+                        via-blue-600
+                        to-indigo-600
+                        bg-clip-text
+                        text-transparent
+                        dark:from-cyan-300
+                        dark:via-blue-300
+                        dark:to-indigo-400
                       "
                     >
                       {selectedSkill.name}
@@ -7670,8 +7500,8 @@ export default function SkillGlobe() {
                 <p
                   className="
                     mt-3
-                    text-xs
-                    leading-5
+                    text-sm
+                    leading-6
                     text-neutral-600
                     dark:text-neutral-400
                   "
@@ -7696,8 +7526,8 @@ export default function SkillGlobe() {
                   <p
                     className="
                       mt-1.5
-                      text-xs
-                      leading-5
+                      text-sm
+                      leading-6
                       text-neutral-700
                       dark:text-neutral-300
                     "
@@ -7757,24 +7587,46 @@ export default function SkillGlobe() {
                     gap-1.5
                   "
                 >
-                  {current.skills.map((skill) => {
+                  {current.skills.map((skill, index) => {
 
                     const isSelected =
                       skill.name === selectedSkill.name;
 
                     return (
-                      <button
+                      <motion.button
                         key={skill.name}
                         type="button"
                         onClick={() =>
                           setSelected(skill.name)
+                        }
+                        initial={
+                          shouldReduceMotion
+                            ? false
+                            : { opacity: 0, y: 8, scale: 0.94 }
+                        }
+                        animate={{ opacity: 1, y: 0, scale: 1 }}
+                        transition={{
+                          duration: 0.24,
+                          delay: shouldReduceMotion
+                            ? 0
+                            : 0.14 + index * 0.035,
+                        }}
+                        whileHover={
+                          shouldReduceMotion
+                            ? undefined
+                            : { y: -2, scale: 1.04 }
+                        }
+                        whileTap={
+                          shouldReduceMotion
+                            ? undefined
+                            : { scale: 0.96 }
                         }
                         className={`
                           rounded-full
                           border
                           px-3
                           py-1.5
-                          text-[10px]
+                          text-[11px]
                           font-semibold
                           transition-all
 
@@ -7785,6 +7637,7 @@ export default function SkillGlobe() {
                                 bg-gradient-to-r
                                 ${BLUE_GRADIENT}
                                 text-white
+                                shadow-[0_6px_18px_rgba(14,165,233,0.2)]
                               `
                               : `
                                 border-black/[0.08]
@@ -7802,7 +7655,7 @@ export default function SkillGlobe() {
                         `}
                       >
                         {skill.name}
-                      </button>
+                      </motion.button>
                     );
                   })}
                 </div>
@@ -7843,55 +7696,6 @@ export default function SkillGlobe() {
             </motion.div>
 
           </AnimatePresence>
-        </div>
-
-        {/* ===================================================
-            SMALL TECHNOLOGY STRIP
-        =================================================== */}
-
-        <div
-          className="
-            mx-auto
-            mt-7
-            flex
-            max-w-[1000px]
-            flex-wrap
-            justify-center
-            gap-1.5
-          "
-        >
-          {current.skills.map((skill) => (
-            <button
-              key={skill.name}
-              type="button"
-              onClick={() =>
-                setSelected(skill.name)
-              }
-              className="
-                rounded-full
-                border
-                border-black/[0.07]
-                bg-black/[0.015]
-                px-3
-                py-1.5
-                text-[9px]
-                font-medium
-                text-neutral-500
-                transition-all
-
-                hover:border-cyan-400/30
-                hover:text-cyan-500
-
-                dark:border-white/[0.07]
-                dark:bg-white/[0.015]
-                dark:text-neutral-500
-                dark:hover:border-cyan-400/30
-                dark:hover:text-cyan-400
-              "
-            >
-              {skill.name}
-            </button>
-          ))}
         </div>
 
       </div>

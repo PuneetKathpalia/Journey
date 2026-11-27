@@ -88,10 +88,11 @@ export default function AboutTerminal() {
 
           1: [
             "{",
-            '  "company": "Vision Waves (Joining June 🚀)",',
-            '  "role": "Software Engineer",',
-            '  "location": "India",',
-            '  "focus": "Modern UI + Performance",',
+            '  "company": "Stealth Product Co. 🤫",',
+            '  "role": "Software Development Engineer (SDE) ⚡",',
+            '  "location": "India 🇮🇳",',
+            '  "focus": "Multi-Project • Zero-Noise Shipping 🚀",',
+            '  "vibe": "Calm Async • High-Trust Flow 🌊"',
             "}",
           ],
 

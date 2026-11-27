@@ -165,6 +165,27 @@
   }
 }
 
+@keyframes work-sheen {
+  0% {
+    transform: translateX(-120%) skewX(-18deg);
+  }
+  55%,
+  100% {
+    transform: translateX(260%) skewX(-18deg);
+  }
+}
+
+.animate-work-sheen {
+  animation: work-sheen 7.5s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-work-sheen {
+    animation: none;
+    display: none;
+  }
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;

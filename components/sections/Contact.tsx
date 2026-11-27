@@ -1,16 +1,25 @@
 "use client";
 
-import Link from "next/link";
+import * as React from "react";
 import { motion } from "framer-motion";
 
 import {
   ArrowUpRight,
+  Check,
+  Copy,
   Download,
+  FileDown,
   Home,
   Mail,
+  RotateCcw,
 } from "lucide-react";
 
+import {
+  AnimatedDock,
+  type DockItemData,
+} from "@/components/ui/animated-dock";
 import { HoverBorderGradient } from "@/components/ui/hover-border-gradient";
+import { ThermalPrinter } from "@/components/ui/thermal-printer";
 
 import {
   IconBrandGithub,
@@ -18,7 +27,183 @@ import {
   IconBrandInstagram,
 } from "@tabler/icons-react";
 
+interface ContactTicket {
+  id: string;
+  timestamp: string;
+  name: string;
+  email: string;
+  topic: string;
+  lines: string[];
+}
+
+const STARTER_RECEIPT_LINES = [
+  "# PUNEET KATHPALIA",
+  "^LS-58 CONTACT DISPATCH",
+  "=",
+  "Status | AWAITING INPUT",
+  "-",
+  "^Please contact to get a receipt",
+  "^Enter your details and send a",
+  "^message to print your ticket.",
+  "-",
+  "^Press FEED for tips or TEAR",
+  "# READY",
+];
+
+function buildTicketLines(
+  id: string,
+  timestamp: string,
+  name: string,
+  email: string,
+  topic: string
+): string[] {
+  const clip = (value: string, max: number) =>
+    value.length > max ? `${value.slice(0, max - 1)}…` : value;
+
+  return [
+    "# PUNEET KATHPALIA",
+    "^CONTACT DISPATCH RECEIPT",
+    "=",
+    `Ticket | ${id}`,
+    `Time | ${timestamp}`,
+    "-",
+    `From | ${clip(name, 20)}`,
+    `Email | ${clip(email, 20)}`,
+    `Topic | ${clip(topic, 20)}`,
+    "-",
+    "* Status | DISPATCHED",
+    "=",
+    "^Thanks for reaching out!",
+    "^Expect a reply within 24h.",
+    "# THANK YOU",
+  ];
+}
+
 export default function Contact() {
+  const [name, setName] = React.useState("");
+  const [email, setEmail] = React.useState("");
+  const [message, setMessage] = React.useState("");
+  const [formError, setFormError] = React.useState<string | null>(null);
+  const [ticket, setTicket] = React.useState<ContactTicket | null>(null);
+  const [printKey, setPrintKey] = React.useState(0);
+  const [isPrinted, setIsPrinted] = React.useState(false);
+  const [feedCount, setFeedCount] = React.useState(0);
+  const [tornText, setTornText] = React.useState<string | null>(null);
+  const [copied, setCopied] = React.useState(false);
+
+  const activeLines = ticket ? ticket.lines : STARTER_RECEIPT_LINES;
+
+  const feedHint = React.useMemo(() => {
+    if (feedCount === 0) return null;
+    if (ticket) {
+      const postHints = [
+        `Confirmation: ${ticket.id} queued for Puneet's inbox · Typical reply < 24h.`,
+        `Sender: ${ticket.name} (${ticket.email}) · Press TEAR to detach & save.`,
+      ];
+      return postHints[(feedCount - 1) % postHints.length];
+    }
+    const preHints = [
+      "Hint: Fill in Your Name, Your Email, and project details, then click Send Message.",
+      "Direct email: puneetkathpalia99@gmail.com · Or press TEAR to clear the starter slip.",
+    ];
+    return preHints[(feedCount - 1) % preHints.length];
+  }, [feedCount, ticket]);
+
+  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const trimmedName = name.trim();
+    const trimmedEmail = email.trim();
+    const trimmedMessage = message.trim();
+
+    if (!trimmedName || !trimmedEmail || !trimmedMessage) {
+      setFormError("Please fill in your name, email, and project details.");
+      return;
+    }
+
+    setFormError(null);
+    setTornText(null);
+    setCopied(false);
+    setIsPrinted(false);
+    setFeedCount(0);
+
+    const id = `#PK-${Math.floor(1000 + Math.random() * 9000)}`;
+    const timestamp = new Date().toLocaleString("en-US", {
+      month: "short",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: false,
+    });
+    const topicSummary = trimmedMessage.replace(/\s+/g, " ");
+    const lines = buildTicketLines(
+      id,
+      timestamp,
+      trimmedName,
+      trimmedEmail,
+      topicSummary
+    );
+
+    setTicket({
+      id,
+      timestamp,
+      name: trimmedName,
+      email: trimmedEmail,
+      topic: topicSummary,
+      lines,
+    });
+    setPrintKey((k) => k + 1);
+  };
+
+  const handleFeed = React.useCallback(() => {
+    setFeedCount((c) => c + 1);
+  }, []);
+
+  const handleTear = React.useCallback(
+    (tornLines: string[]) => {
+      const source = tornLines.length ? tornLines : activeLines;
+      setTornText(source.join("\n"));
+      setCopied(false);
+    },
+    [activeLines]
+  );
+
+  const handleCopyTicket = async () => {
+    const textToCopy = tornText ?? activeLines.join("\n");
+    try {
+      await navigator.clipboard.writeText(textToCopy);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 2000);
+    } catch {
+      // Clipboard API unavailable
+    }
+  };
+
+  const handleSaveTicket = () => {
+    const textToSave = tornText ?? activeLines.join("\n");
+    const fileLabel = ticket ? ticket.id.replace("#", "") : "starter";
+    const blob = new Blob([textToSave], { type: "text/plain;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `contact-receipt-${fileLabel}.txt`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  };
+
+  const handleResetPrinter = () => {
+    setTicket(null);
+    setTornText(null);
+    setCopied(false);
+    setFeedCount(0);
+    setIsPrinted(false);
+    setFormError(null);
+    setName("");
+    setEmail("");
+    setMessage("");
+    setPrintKey((k) => k + 1);
+  };
   const socialLinks = [
     {
       icon: <IconBrandGithub size={19} />,
@@ -42,31 +227,35 @@ export default function Contact() {
     },
   ];
 
-  const dockLinks = [
+  const dockItems: DockItemData[] = [
     {
-      icon: <Home size={18} />,
+      Icon: <Home className="h-[18px] w-[18px]" />,
       label: "Home",
-      link: "#home",
+      link: "/",
+      target: "_self",
     },
     {
-      icon: <Mail size={18} />,
+      Icon: <Mail className="h-[18px] w-[18px]" />,
       label: "Email",
       link: "mailto:puneetkathpalia99@gmail.com",
     },
     {
-      icon: <IconBrandLinkedin size={18} />,
+      Icon: <IconBrandLinkedin size={18} stroke={1.8} />,
       label: "LinkedIn",
-      link: "https://www.linkedin.com/in/puneetkathpalia/",
+      link: "https://linkedin.com/in/puneetkathpalia",
+      target: "_blank",
     },
     {
-      icon: <IconBrandInstagram size={18} />,
+      Icon: <IconBrandInstagram size={18} stroke={1.8} />,
       label: "Instagram",
       link: "https://instagram.com/puneetkathpalia",
+      target: "_blank",
     },
     {
-      icon: <IconBrandGithub size={18} />,
+      Icon: <IconBrandGithub size={18} stroke={1.8} />,
       label: "GitHub",
-      link: "https://github.com/PuneetKathpalia",
+      link: "https://github.com/puneetkathpalia",
+      target: "_blank",
     },
   ];
 
@@ -420,7 +609,7 @@ export default function Contact() {
                 RIGHT — FORM
             ===================================================== */}
 
-            <form className="space-y-4">
+            <form onSubmit={handleSubmit} noValidate className="space-y-4">
 
               {/* NAME */}
 
@@ -435,6 +624,9 @@ export default function Contact() {
                 <input
                   id="contact-name"
                   type="text"
+                  required
+                  value={name ?? ""}
+                  onChange={(e) => setName(e.target.value)}
                   placeholder="Your Name"
                   className="
                     h-14
@@ -475,6 +667,9 @@ export default function Contact() {
                 <input
                   id="contact-email"
                   type="email"
+                  required
+                  value={email ?? ""}
+                  onChange={(e) => setEmail(e.target.value)}
                   placeholder="Your Email"
                   className="
                     h-14
@@ -515,6 +710,9 @@ export default function Contact() {
                 <textarea
                   id="contact-message"
                   rows={4}
+                  required
+                  value={message ?? ""}
+                  onChange={(e) => setMessage(e.target.value)}
                   placeholder="Tell me about your project..."
                   className="
                     w-full
@@ -544,6 +742,15 @@ export default function Contact() {
                 />
               </div>
 
+              {formError && (
+                <p
+                  role="alert"
+                  className="text-xs font-medium text-rose-500 dark:text-rose-400"
+                >
+                  {formError}
+                </p>
+              )}
+
 <HoverBorderGradient
   type="submit"
   duration={2.5}
@@ -569,12 +776,116 @@ export default function Contact() {
   </span>
 </HoverBorderGradient>
 
-
-
-
-
-
             </form>
+          </div>
+
+          {/* =====================================================
+              LS-58 THERMAL RECEIPT PRINTER
+          ===================================================== */}
+
+          <div className="mt-10 border-t border-neutral-200/80 pt-10 dark:border-white/[0.08]">
+            <div className="grid items-center gap-8 lg:grid-cols-[1fr_460px] lg:gap-12">
+
+              {/* PRINTER STATUS & ACTIONS */}
+              <div className="space-y-4">
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <span className="inline-flex items-center gap-2 rounded-full border border-cyan-500/25 bg-cyan-500/10 px-3 py-1 text-xs font-semibold text-cyan-700 dark:border-cyan-400/25 dark:text-cyan-300">
+                    <span className="h-1.5 w-1.5 rounded-full bg-cyan-500 dark:bg-cyan-400" />
+                    LS-58 Dispatch Printer
+                  </span>
+                  <span className="text-xs font-medium text-neutral-500 dark:text-neutral-400">
+                    {ticket
+                      ? `Ticket ${ticket.id} · DISPATCHED`
+                      : "Waiting for your message"}
+                  </span>
+                </div>
+
+                <h4 className="text-2xl font-bold tracking-tight text-black dark:text-white">
+                  {ticket
+                    ? "Your contact receipt is printing"
+                    : "Get an instant contact receipt"}
+                </h4>
+
+                <p className="max-w-lg text-sm leading-6 text-neutral-600 dark:text-neutral-400">
+                  {ticket
+                    ? `Dispatched for ${ticket.name} at ${ticket.timestamp}. Press FEED for confirmation details or TEAR on the printer to detach, copy, or save your ticket.`
+                    : "Submit the form above to print a personalized dispatch ticket on the LS-58. Use FEED for quick tips or TEAR to rip off the slip."}
+                </p>
+
+                {feedHint && (
+                  <div className="rounded-2xl border border-neutral-200/90 bg-neutral-50/90 px-4 py-3 text-xs leading-5 text-neutral-700 dark:border-white/[0.08] dark:bg-white/[0.03] dark:text-neutral-300">
+                    {feedHint}
+                  </div>
+                )}
+
+                {(tornText || (ticket && isPrinted)) && (
+                  <div className="flex flex-wrap items-center gap-2.5 pt-1">
+                    <button
+                      type="button"
+                      onClick={handleCopyTicket}
+                      className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-neutral-200 bg-white px-3.5 py-2 text-xs font-semibold text-neutral-800 shadow-sm transition-colors hover:border-neutral-300 hover:bg-neutral-50 dark:border-white/10 dark:bg-white/[0.05] dark:text-neutral-200 dark:hover:border-white/20 dark:hover:bg-white/[0.08]"
+                    >
+                      {copied ? (
+                        <>
+                          <Check className="h-3.5 w-3.5 text-cyan-500" />
+                          Copied!
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="h-3.5 w-3.5" />
+                          Copy Ticket
+                        </>
+                      )}
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={handleSaveTicket}
+                      className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-neutral-200 bg-white px-3.5 py-2 text-xs font-semibold text-neutral-800 shadow-sm transition-colors hover:border-neutral-300 hover:bg-neutral-50 dark:border-white/10 dark:bg-white/[0.05] dark:text-neutral-200 dark:hover:border-white/20 dark:hover:bg-white/[0.08]"
+                    >
+                      <FileDown className="h-3.5 w-3.5" />
+                      Save .txt
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={handleResetPrinter}
+                      className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-cyan-500/25 bg-cyan-500/10 px-3.5 py-2 text-xs font-semibold text-cyan-700 transition-colors hover:bg-cyan-500/15 dark:border-cyan-400/25 dark:text-cyan-300 dark:hover:bg-cyan-400/15"
+                    >
+                      <RotateCcw className="h-3.5 w-3.5" />
+                      Reset / New Message
+                    </button>
+                  </div>
+                )}
+
+                {tornText && (
+                  <p className="text-xs text-neutral-500 dark:text-neutral-400">
+                    Slip detached. Copy or save your receipt above, or click Reset to print a fresh slip.
+                  </p>
+                )}
+              </div>
+
+              {/* LS-58 HARDWARE PRINTER */}
+              <div className="relative flex h-[540px] w-full items-center justify-center rounded-3xl border border-neutral-200/80 bg-neutral-950/[0.03] dark:border-white/[0.08] dark:bg-black/40">
+                <ThermalPrinter
+                  lines={activeLines}
+                  model="LS-58"
+                  caption="CONTACT DISPATCH"
+                  printOnMount={true}
+                  autoTear={0}
+                  reprint={false}
+                  printKey={printKey}
+                  speed={12}
+                  width={420}
+                  background="transparent"
+                  onFeed={handleFeed}
+                  onTear={handleTear}
+                  onPrinted={() => setIsPrinted(true)}
+                  ariaLabel="LS-58 Contact Receipt Printer"
+                  style={{ width: "100%", height: "100%" }}
+                />
+              </div>
+            </div>
           </div>
         </motion.div>
 
@@ -589,49 +900,7 @@ export default function Contact() {
           viewport={{ once: true }}
           className="mt-8 flex justify-center"
         >
-          <div
-            className="
-              flex
-              items-center
-              gap-1
-              rounded-full
-              border
-              border-neutral-200
-              bg-white/80
-              px-3
-              py-2
-              shadow-sm
-              backdrop-blur-xl
-              dark:border-white/[0.08]
-              dark:bg-black/40
-            "
-          >
-            {dockLinks.map((item) => (
-              <Link
-                key={item.label}
-                href={item.link}
-                aria-label={item.label}
-                className="
-                  flex
-                  h-9
-                  w-9
-                  items-center
-                  justify-center
-                  rounded-full
-                  text-neutral-600
-                  transition-all
-                  duration-200
-                  hover:bg-neutral-100
-                  hover:text-black
-                  dark:text-neutral-400
-                  dark:hover:bg-white/[0.06]
-                  dark:hover:text-white
-                "
-              >
-                {item.icon}
-              </Link>
-            ))}
-          </div>
+          <AnimatedDock items={dockItems} />
         </motion.div>
 
       </div>
