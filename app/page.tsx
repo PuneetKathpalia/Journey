@@ -231,15 +231,17 @@ import About from "@/components/sections/About";
 import AboutTerminal from "@/components/sections/AboutTerminal";
 import Hero from "@/components/sections/hero";
 import Navbar from "@/components/sections/navbar";
-import Skills from "@/components/sections/Skills";
 import Work from "@/components/sections/Work";
 import Certifications from "@/components/sections/Certifications";
-import Projects from "@/components/sections/Projects";
 import Contact from "@/components/sections/Contact";
 import DeveloperMode from "@/components/sections/DeveloperMode";
 import DeveloperBehindCode from "@/components/sections/DeveloperBehindCode";
 import OffClockSection from "@/components/sections/off-clock-section";
-import { AchievementsPhoneShowcase } from "@/components/AchievementsPhoneShowcase";
+import {
+  AchievementsDeferred,
+  ProjectsDeferred,
+  SkillsDeferred,
+} from "@/components/sections/deferred";
 
 export default function Home() {
   return (
@@ -279,7 +281,7 @@ export default function Home() {
           dark:text-white
         "
       >
-        <Skills />
+        <SkillsDeferred />
       </section>
 
       {/* 🔥 WORK */}
@@ -324,7 +326,7 @@ export default function Home() {
           dark:text-white
         "
       >
-        <AchievementsPhoneShowcase />
+        <AchievementsDeferred />
       </section>
 
   
@@ -447,7 +449,7 @@ export default function Home() {
           </div>
 
           {/* 🔥 PROJECT COMPONENT */}
-          <Projects />
+          <ProjectsDeferred />
 
         </div>
       </section>

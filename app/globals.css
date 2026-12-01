@@ -195,5 +195,21 @@
   }
   html {
     @apply font-sans;
+
+    /* Eases navbar anchor jumps instead of teleporting, and keeps the
+       target heading clear of the fixed navbar. */
+    scroll-behavior: smooth;
+    scroll-padding-top: 5rem;
+  }
+
+  /* Stops the rubber-band at the page ends from chaining to the browser UI. */
+  body {
+    overscroll-behavior-y: none;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
   }
 }

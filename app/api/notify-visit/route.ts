@@ -52,6 +52,37 @@ function readSource(referrer: string, ref: string | null) {
   }
 }
 
+/**
+ * Health check: reports whether the mailer is wired up, without ever
+ * revealing the key itself. Visit /api/notify-visit in a browser.
+ */
+export async function GET() {
+  const apiKey = process.env.RESEND_API_KEY;
+  const notifyEmail = process.env.NOTIFY_EMAIL;
+
+  let keyAccepted: boolean | "unchecked" = "unchecked";
+  if (apiKey) {
+    try {
+      const probe = await fetch("https://api.resend.com/domains", {
+        headers: { Authorization: `Bearer ${apiKey}` },
+      });
+      keyAccepted = probe.ok;
+    } catch {
+      keyAccepted = false;
+    }
+  }
+
+  return Response.json(
+    {
+      hasApiKey: Boolean(apiKey),
+      hasNotifyEmail: Boolean(notifyEmail),
+      notifyEmailDomain: notifyEmail?.split("@")[1] ?? null,
+      keyAccepted,
+    },
+    { headers: { "Cache-Control": "no-store" } },
+  );
+}
+
 export async function POST(request: NextRequest) {
   const apiKey = process.env.RESEND_API_KEY;
   const notifyEmail = process.env.NOTIFY_EMAIL;
