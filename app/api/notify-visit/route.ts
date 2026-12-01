@@ -56,9 +56,13 @@ function readSource(referrer: string, ref: string | null) {
  * Health check: reports whether the mailer is wired up, without ever
  * revealing the key itself. Visit /api/notify-visit in a browser.
  */
+// Overridable, but defaulted so that RESEND_API_KEY is the only variable
+// that has to be configured for notifications to start working.
+const DEFAULT_NOTIFY_EMAIL = "puneetkathpalia99@gmail.com";
+
 export async function GET() {
   const apiKey = process.env.RESEND_API_KEY;
-  const notifyEmail = process.env.NOTIFY_EMAIL;
+  const notifyEmail = process.env.NOTIFY_EMAIL ?? DEFAULT_NOTIFY_EMAIL;
 
   let keyAccepted: boolean | "unchecked" = "unchecked";
   if (apiKey) {
@@ -85,12 +89,10 @@ export async function GET() {
 
 export async function POST(request: NextRequest) {
   const apiKey = process.env.RESEND_API_KEY;
-  const notifyEmail = process.env.NOTIFY_EMAIL;
+  const notifyEmail = process.env.NOTIFY_EMAIL ?? DEFAULT_NOTIFY_EMAIL;
 
-  if (!apiKey || !notifyEmail) {
-    console.error(
-      "notify-visit: RESEND_API_KEY and/or NOTIFY_EMAIL env var is not set.",
-    );
+  if (!apiKey) {
+    console.error("notify-visit: RESEND_API_KEY env var is not set.");
     return new Response(null, { status: 204 });
   }
 
